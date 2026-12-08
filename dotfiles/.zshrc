@@ -18,6 +18,8 @@ plug "zsh-users/zsh-syntax-highlighting"
 plug "greymd/docker-zsh-completion"
 
 # Load and initialise completion system
+autoload -Uz compinit && compinit
+
 # Enable incremental completion
 zstyle ':completion:*' list-prompt %SAt %p: Hit TAB for more, or the character to insert%s
 
