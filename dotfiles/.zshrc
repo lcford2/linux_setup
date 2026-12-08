@@ -108,7 +108,6 @@ eval "$(zoxide init --cmd cd zsh)"
 
 
 export SAMBA_USERNAME="botbuilt"
-export SAMBA_PASSWORD="botbuilt"
 
 if [[ "$(uname)" == "Darwin" ]]; then
   test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
@@ -162,9 +161,7 @@ export BARTIB_FILE="/home/lucas/Nextcloud/time-tracker/tracker_file"
 alias tt="bartib"
 
 export UV_PUBLISH_USERNAME="root"
-export UV_PUBLISH_PASSWORD="BMDm3MaZU7A1z2Sq8eMKfT5CzLn9aZX/"
 
-export ORS_API_KEY="eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImQ4YjFjNmUxMThhZjRlZmY4ZDdjZTgzNWFlMzc4Y2Q4IiwiaCI6Im11cm11cjY0In0="
 
 # opencode
 export PATH=/home/lucas/.opencode/bin:$PATH
