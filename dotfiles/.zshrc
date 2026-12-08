@@ -130,7 +130,6 @@ if [[ "$(uname)" == "Darwin" ]]; then
 fi
 
 export SAMBA_USERNAME="botbuilt"
-export SAMBA_PASSWORD="botbuilt"
 
 export ZEPHYR_BASE=~/zephyrproject/zephyr
 
