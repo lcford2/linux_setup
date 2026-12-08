@@ -26,31 +26,20 @@
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
 (setq display-line-numbers-type t)
 
-(add-hook 'prog-mode-hook (lambda () (interactive) (column-marker-1 79)))
-
-;; update the font size depending on the screen resolution
-(defun fontify-frame (frame)
-  (interactive)
-  (if window-system
-    (progn
-      (if (> (nth 3 (assq 'geometry (frame-monitor-attributes))) 3000)
-        (set-frame-parameter frame 'font "DejaVuSansM Nerd Font 32") ;; laptop screen
-      (set-frame-parameter frame 'font "DejaVuSansM Nerd Font 18"))))) ;
-
-;; fontify current frame
-(fontify-frame nil)
-
-;; fontify any future frames
-(push 'fontify-frame after-make-frame-functions)
+;; 79-column indicator (built-in, replaces the old `column-marker' package)
+(setq-default fill-column 79)
+(add-hook 'prog-mode-hook #'display-fill-column-indicator-mode)
 
 (beacon-mode 1)
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/Documents/org/*")
+(setq org-directory "~/Documents/org/")
 
 ;; This allows org to find files in subdirectories of `org-directory`
-(setq org-agenda-files (directory-files-recursively "~/Documents/org/" "\\.org$"))
+(unless (file-directory-p org-directory)
+  (make-directory org-directory t))
+(setq org-agenda-files (directory-files-recursively org-directory "\\.org$"))
 
 ;; This allows org to find files in subdirectories of `org-directory`
 ;; when exporting org stuff I want it to go to specific export directorys (e.g., export_tex, export_md)
@@ -64,21 +53,14 @@
         (when (not (file-directory-p pub-dir))
         (make-directory pub-dir))))
 
-;; bullets for org mode
-(require 'org-bullets)
-;; make available "org-bullet-face" such that I can control the font size individually
-(setq org-bullets-face-name (quote org-bullet-face))
-(add-hook 'org-mode-hook (lambda () (org-bullets-mode 1)))
-(setq org-bullets-bullet-list '("○" "☉" "◎" "◉" "○" "◌" "◎" "●" "◦" "◯" "⚪" "⚫" "⚬" "❍" "￮" "⊙" "⊚" "⊛" "∙" "∘"))
+;; pretty org headings/tables (replaces the unmaintained `org-bullets')
+(use-package! org-modern
+  :hook (org-mode . org-modern-mode)
+  :hook (org-agenda-finalize . org-modern-agenda))
 
 ;; persist org clock over sessions
 (setq org-clock-persist 'history)
 (org-clock-persistence-insinuate)
-
-;; org tree slie
-(use-package org-tree-slide
-  :custom
-  (org-image-actual-width nil))
 
 (use-package org-auto-tangle
   :defer t
@@ -88,119 +70,23 @@
 
 (use-package org-tempo)
 
-;; (use-package org-gcal)
-;; (setq org-gcal-client-id "819286579115-cb4skv3nvmh1p65k6dafpb5kg9uocice.apps.googleusercontent.com"
-;;       org-gcal-client-secret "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"
-;;       org-gcal-file-alist '(("lcford2@ncsu.edu" . "~/Documents/org/agenda/gcal/work.org")
-;;                             ("as6njklct2jcku4fs3meqeli9c@group.calendar.google.com" . "~/Documents/org/agenda/finances.org")
-;;                             ("lcford185@gmail.com" . "~/Documents/org/agenda/gcal/personal.org")
-;;                             ("foreverford2020@gmail.com" . "~/Documents/org/agenda/gcal/joint.org")))
-
 (setq vterm-shell "/bin/zsh")
 
-(use-package writeroom-mode
+;; Use the pure-Elisp `eat' backend instead of the default `vterm' one:
+;; vterm's native module isn't compiled on this machine (needs the
+;; libvterm-devel system package, which requires sudo to install).
+(setq claude-code-ide-terminal-backend 'eat)
+
+(use-package! claude-code-ide
+  :bind ("C-c C-'" . claude-code-ide-menu)
   :config
-  (setq writeroom-width 120))
-
-(define-minor-mode presentation-mode
-  nil
-  :lighter " presentation"
-
- (add-hook 'presentation-mode-on-hook 'writeroom-mode)
- (add-hook 'presentation-mode-on-hook 'org-tree-slide-mode)
- (add-hook 'presentation-mode-on-hook (lambda () (display-line-numbers-mode -1)))
- (add-hook 'presentation-mode-on-hook (lambda () (beacon-mode -1)))
- (add-hook 'presentation-mode-off-hook (lambda () (writeroom-mode -1)))
- (add-hook 'presentation-mode-off-hook (lambda () (org-tree-slide-mode nil)))
- (add-hook 'presentation-mode-off-hook 'display-line-numbers-mode)
- (add-hook 'presentation-mode-off-hook (lambda () (beacon-mode 1))))
-
-;; add personal package directory
-;; (add-load-path! "lisp")
-;; (add-load-path! "/usr/share/emacs/site-lisp/mu4e")
-;; (setq byte-compile-warnings '(cl-functions))
-
-;; (require 'kivy-mode)
-;; (add-to-list 'auto-mode-alist '("\\.kv" . kivy-mode))
+  (claude-code-ide-emacs-tools-setup))
 
 (global-set-key (kbd "C-/") 'comment-line)
 
 (global-set-key (kbd "M->") 'evil-window-increase-width)
 (global-set-key (kbd "M-<") 'evil-window-decrease-width)
 
-(map! :leader
-       :desc "Open emacs dashboard"
-       "o D" 'dashboard-refresh-buffer)
-
-;; (setq company-backends
-;;     '((company-capf company-dabbrev-code)))
-
-;; (map! :desc "Completion with Company Backends"
-;;       "M-TAB" '+company/complete)
-
 (yas-global-mode 1)
 (setq yas-snippet-dirs
       '("~/.doom.d/snippets"))
-
-;; configure python development help
-;; (use-package elpy
-;;   :init
-;;   (elpy-enable))
-
-;; (use-package pyvenv
-;;   :config
-;;   (pyvenv-mode 1))
-
-;; (add-hook 'elpy-mode-hook (lambda () (highlight-indentation-mode -1)))
-;; (when (require 'flycheck nil t)
-;;   (setq elpy-modules (delq 'elpy-module-flymake elpy-modules))
-;;   (add-hook 'elpy-mode-hook 'flycheck-mode))
-
-;; (require 'conda)
-
-;; (custom-set-variables
-;;  '(conda-anaconda-home "/home/lford/miniconda3"))
-
-;; (setq conda-env-home-directory "/home/lford/miniconda3")
-;; (setq-default mode-line-format (cons mode-line-format '(:exec conda-env-current-name)))
-
-
-;; (defun my/python-mode-hook ()
-;;   (ignore-errors
-;;       (conda-env-activate-for-buffer)))
-
-;; (add-hook 'python-mode-hook 'my/python-mode-hook)
-
-;; ;; (require 'lsp-python-ms)
-;; (setq lsp-python-ms-auto-install-server t)
-;; (add-hook 'python-mode-hook #'lsp)
-
-(use-package dashboard
-  :config
-  (dashboard-setup-startup-hook))
-
-(setq dashboard-startup-banner "~/.doom.d/200px-EmacsIcon.png")
-(setq dashboard-center-content t)
-(setq dashboard-set-heading-icons t)
-(setq dashboard-set-file-icons t)
-
-(setq dashboard-items '((projects . 5)
-                        ;(recents . 5)
-                        (agenda . 12)))
-
-;; (setq dashboard-week-agenda t)
-
-(setq dashboard-filter-agenda-entry 'dashboard-filter-agenda-by-todo)
-
-;; (setq dashboard-match-agenda-entry
-;;       "TODO=\"TODO\"")
-
-(setq dashboard-agenda-sort-strategy '(time-up))
-
-(setq jiralib-url "https://botbuilt.atlassian.net")
-(add-to-list 'org-agenda-files "~/.org-jira")
-
-(setq epg-gpg-program "gpg2")
-(setq auth-source-debug t)
-(setq auth-sources
-      '((:source "~/.secrets/.authinfo.gpg")))

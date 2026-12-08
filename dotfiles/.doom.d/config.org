@@ -40,28 +40,13 @@
 (setq display-line-numbers-type t)
 #+end_src
 
-** Column markers
+** Column indicator
 #+begin_src emacs-lisp
-(add-hook 'prog-mode-hook (lambda () (interactive) (column-marker-1 79)))
+;; 79-column indicator (built-in, replaces the old `column-marker' package)
+(setq-default fill-column 79)
+(add-hook 'prog-mode-hook #'display-fill-column-indicator-mode)
 #+end_src
 
-** Font size for different resolutions
-#+begin_src emacs-lisp
-;; update the font size depending on the screen resolution
-(defun fontify-frame (frame)
-  (interactive)
-  (if window-system
-    (progn
-      (if (> (nth 3 (assq 'geometry (frame-monitor-attributes))) 3000)
-        (set-frame-parameter frame 'font "DejaVuSansM Nerd Font 32") ;; laptop screen
-      (set-frame-parameter frame 'font "DejaVuSansM Nerd Font 18"))))) ;
-
-;; fontify current frame
-(fontify-frame nil)
-
-;; fontify any future frames
-(push 'fontify-frame after-make-frame-functions)
-#+end_src
 ** Beacon Mode
 #+begin_src emacs-lisp
 
@@ -74,13 +59,15 @@
 #+begin_src emacs-lisp
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/Documents/org/*")
+(setq org-directory "~/Documents/org/")
 #+end_src
 
 ** Find files in subdirectories
 #+begin_src emacs-lisp
 ;; This allows org to find files in subdirectories of `org-directory`
-(setq org-agenda-files (directory-files-recursively "~/Documents/org/" "\\.org$"))
+(unless (file-directory-p org-directory)
+  (make-directory org-directory t))
+(setq org-agenda-files (directory-files-recursively org-directory "\\.org$"))
 #+end_src
 
 ** Export to type specific directories
@@ -100,12 +87,10 @@
 
 ** Visual Config
 #+begin_src emacs-lisp
-;; bullets for org mode
-(require 'org-bullets)
-;; make available "org-bullet-face" such that I can control the font size individually
-(setq org-bullets-face-name (quote org-bullet-face))
-(add-hook 'org-mode-hook (lambda () (org-bullets-mode 1)))
-(setq org-bullets-bullet-list '("○" "☉" "◎" "◉" "○" "◌" "◎" "●" "◦" "◯" "⚪" "⚫" "⚬" "❍" "￮" "⊙" "⊚" "⊛" "∙" "∘"))
+;; pretty org headings/tables (replaces the unmaintained `org-bullets')
+(use-package! org-modern
+  :hook (org-mode . org-modern-mode)
+  :hook (org-agenda-finalize . org-modern-agenda))
 #+end_src
 
 ** Org Clock Config
@@ -117,15 +102,6 @@
 
 #+end_src
 
-** Org Tree Slide
-#+begin_src emacs-lisp
-
-;; org tree slie
-(use-package org-tree-slide
-  :custom
-  (org-image-actual-width nil))
-
-#+end_src
 ** Org Auto Tangle
 #+begin_src emacs-lisp
 (use-package org-auto-tangle
@@ -140,59 +116,22 @@
 #+begin_src emacs-lisp
 (use-package org-tempo)
 #+end_src
-** Google Calendar integration
-#+begin_src emacs-lisp
-;; (use-package org-gcal)
-;; (setq org-gcal-client-id "819286579115-cb4skv3nvmh1p65k6dafpb5kg9uocice.apps.googleusercontent.com"
-;;       org-gcal-client-secret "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"
-;;       org-gcal-file-alist '(("lcford2@ncsu.edu" . "~/Documents/org/agenda/gcal/work.org")
-;;                             ("as6njklct2jcku4fs3meqeli9c@group.calendar.google.com" . "~/Documents/org/agenda/finances.org")
-;;                             ("lcford185@gmail.com" . "~/Documents/org/agenda/gcal/personal.org")
-;;                             ("foreverford2020@gmail.com" . "~/Documents/org/agenda/gcal/joint.org")))
-#+end_src
-
 * VTerm
 #+begin_src emacs-lisp
 (setq vterm-shell "/bin/zsh")
 #+end_src
 
-* Whiteroom
+* Claude Code IDE
 #+begin_src emacs-lisp
-(use-package writeroom-mode
+;; Use the pure-Elisp `eat' backend instead of the default `vterm' one:
+;; vterm's native module isn't compiled on this machine (needs the
+;; libvterm-devel system package, which requires sudo to install).
+(setq claude-code-ide-terminal-backend 'eat)
+
+(use-package! claude-code-ide
+  :bind ("C-c C-'" . claude-code-ide-menu)
   :config
-  (setq writeroom-width 120))
-
-#+end_src
-
-* Presentation Mode
-** Use define minor mode macro
-#+begin_src emacs-lisp
-(define-minor-mode presentation-mode
-  nil
-  :lighter " presentation"
-
- (add-hook 'presentation-mode-on-hook 'writeroom-mode)
- (add-hook 'presentation-mode-on-hook 'org-tree-slide-mode)
- (add-hook 'presentation-mode-on-hook (lambda () (display-line-numbers-mode -1)))
- (add-hook 'presentation-mode-on-hook (lambda () (beacon-mode -1)))
- (add-hook 'presentation-mode-off-hook (lambda () (writeroom-mode -1)))
- (add-hook 'presentation-mode-off-hook (lambda () (org-tree-slide-mode nil)))
- (add-hook 'presentation-mode-off-hook 'display-line-numbers-mode)
- (add-hook 'presentation-mode-off-hook (lambda () (beacon-mode 1))))
-#+end_src
-
-* Personal packages
-** Directory to search
-#+begin_src emacs-lisp
-;; add personal package directory
-;; (add-load-path! "lisp")
-;; (add-load-path! "/usr/share/emacs/site-lisp/mu4e")
-;; (setq byte-compile-warnings '(cl-functions))
-#+end_src
-** Kivy language support
-#+begin_src emacs-lisp
-;; (require 'kivy-mode)
-;; (add-to-list 'auto-mode-alist '("\\.kv" . kivy-mode))
+  (claude-code-ide-emacs-tools-setup))
 #+end_src
 
 * Key bindings
@@ -205,24 +144,6 @@
 (global-set-key (kbd "M->") 'evil-window-increase-width)
 (global-set-key (kbd "M-<") 'evil-window-decrease-width)
 #+end_src
-** Bring up emacs dashboard
-#+begin_src emacs-lisp
-(map! :leader
-       :desc "Open emacs dashboard"
-       "o D" 'dashboard-refresh-buffer)
-#+end_src
-** Autocomplete
-*** Setup completion functions to try
-#+begin_src emacs-lisp
-;; (setq company-backends
-;;     '((company-capf company-dabbrev-code)))
-#+end_src
-*** Add key for completion
-#+begin_src emacs-lisp
-;; (map! :desc "Completion with Company Backends"
-;;       "M-TAB" '+company/complete)
-#+end_src
-
 
 * Development Config
 ** Snippets
@@ -230,97 +151,4 @@
 (yas-global-mode 1)
 (setq yas-snippet-dirs
       '("~/.doom.d/snippets"))
-#+end_src
-** Python
-#+begin_src emacs-lisp
-
-;; configure python development help
-;; (use-package elpy
-;;   :init
-;;   (elpy-enable))
-
-;; (use-package pyvenv
-;;   :config
-;;   (pyvenv-mode 1))
-
-;; (add-hook 'elpy-mode-hook (lambda () (highlight-indentation-mode -1)))
-;; (when (require 'flycheck nil t)
-;;   (setq elpy-modules (delq 'elpy-module-flymake elpy-modules))
-;;   (add-hook 'elpy-mode-hook 'flycheck-mode))
-
-;; (require 'conda)
-
-;; (custom-set-variables
-;;  '(conda-anaconda-home "/home/lford/miniconda3"))
-
-;; (setq conda-env-home-directory "/home/lford/miniconda3")
-;; (setq-default mode-line-format (cons mode-line-format '(:exec conda-env-current-name)))
-
-
-;; (defun my/python-mode-hook ()
-;;   (ignore-errors
-;;       (conda-env-activate-for-buffer)))
-
-;; (add-hook 'python-mode-hook 'my/python-mode-hook)
-
-;; ;; (require 'lsp-python-ms)
-;; (setq lsp-python-ms-auto-install-server t)
-;; (add-hook 'python-mode-hook #'lsp)
-#+end_src
-
-
-* Dashboard setup
-** Startup
-#+begin_src emacs-lisp
-
-(use-package dashboard
-  :config
-  (dashboard-setup-startup-hook))
-
-#+end_src
-
-** Appearance
-*** Basic appearance
-#+begin_src emacs-lisp
-
-(setq dashboard-startup-banner "~/.doom.d/200px-EmacsIcon.png")
-(setq dashboard-center-content t)
-(setq dashboard-set-heading-icons t)
-(setq dashboard-set-file-icons t)
-#+end_src
-*** Number of items in each subheading
-#+begin_src emacs-lisp
-(setq dashboard-items '((projects . 5)
-                        ;(recents . 5)
-                        (agenda . 12)))
-#+end_src
-** Agenda
-*** Show only the next weeks entries
-#+begin_src emacs-lisp
-;; (setq dashboard-week-agenda t)
-#+end_src
-*** Show all agenda items, not just those with deadlines or schedules
-#+begin_src emacs-lisp
-(setq dashboard-filter-agenda-entry 'dashboard-filter-agenda-by-todo)
-#+end_src
-*** Only show agenda entries with a TODO tag
-#+begin_src emacs-lisp
-;; (setq dashboard-match-agenda-entry
-;;       "TODO=\"TODO\"")
-#+end_src
-*** Sorting
-#+begin_src emacs-lisp
-(setq dashboard-agenda-sort-strategy '(time-up))
-#+end_src
-* Org-Jira
-#+begin_src emacs-lisp
-(setq jiralib-url "https://botbuilt.atlassian.net")
-(add-to-list 'org-agenda-files "~/.org-jira")
-#+end_src
-* GPG
-#+begin_src emacs-lisp
-(setq epg-gpg-program "gpg2")
-(setq auth-source-debug t)
-(setq auth-sources
-      '((:source "~/.secrets/.authinfo.gpg")))
 #+end_src

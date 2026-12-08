@@ -1,8 +1,12 @@
 [user]
 	name = Lucas Ford
-    email = lucas@botbuilt.com
+    email = lcford185@gmail.com
 
 [includeIf "gitdir:~/linux_setup/"]
+    email = lcford185@gmail.com
+[includeIf "gitdir:~/linux_setup/dotfiles/.config/nvim"]
+    email = lcford185@gmail.com
+[includeIf "gitdir:~/linux_setup/dotfiles/.config/tmux"]
     email = lcford185@gmail.com
 
 [init]
@@ -29,11 +33,12 @@
     search = "!f() { git rev-list --all | xargs git grep -F \"$1\"; }; f"
     dl = "!git ll -1" # Show modified files in last commit:latest commit
     dlc = diff --cached HEAD^ # Show modified files in last commit:latest commit
-    dr  = "!f() { git diff "$1"^.."$1"; }; f" # git dr <commit-id> 
+    dr  = "!f() { git diff "$1"^.."$1"; }; f" # git dr <commit-id>
     lc  = "!f() { git ll "$1"^.."$1"; }; f" # git lc <commit-id> # show modified files in <commit-id>
     f = "!git ls-files | grep -i" # git f <filename> # search <filename> in all files
     # bb = !/Users/davidlee/.dotfiles/scripts/better-branch.sh
     fza = "!git ls-files -m -o --exclude-standard | fzf -m --print0 | xargs -0 git add"
+	lg = log --pretty=format:'%C(yellow)%h%Creset %C(cyan)%ad%Creset %C(green)(%an)%Creset %s' --date=format:'%Y-%m-%d %H:%M'
 
 [rerere]
     enabled = true
@@ -68,13 +73,11 @@
 [push]
 	autoSetupRemote = true
 
-[filter "lfs"]
-	required = true
-	clean = git-lfs clean -- %f
-	smudge = git-lfs smudge -- %f
-	process = git-lfs filter-process
-
 [maintenance]
 	repo = /Users/lucas/botbuilt
 [index]
 	version = 4
+[github]
+	user = lcford2
+[include]
+	path = ~/.gitconfig.local

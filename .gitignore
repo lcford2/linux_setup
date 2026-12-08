@@ -33,3 +33,6 @@ package*.json
 
 # helix runtime
 helix/runtime
+
+# htop rewrites this file on each machine
+dotfiles/.config/htop/htoprc

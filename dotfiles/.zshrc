@@ -58,22 +58,35 @@ alias l.="eza -a | egrep '^\.'"                                           # show
 alias lg="eza -al --color=always --group-directories-first --icons --git" # git status
 
 # use bat instead of cat
-alias cat="bat --style='header,rule,changes,numbers'"
-alias grep="rg"
-alias find="fd"
-alias df="duf"
+alias pcat="bat --plain --no-pager"
+
+# Aliases that shadow POSIX tools. Coding agents re-source this file for every
+# shell they spawn, so skipping the aliases here -- rather than unaliasing them
+# before launch -- is what actually keeps the agents on the real binaries, and it
+# leaves the aliases intact in this shell before, during, and after the agent runs.
+#   AGENT_PLAIN_TOOLS -> set by the claude()/codex() wrappers at the end of this file
+#   CLAUDECODE        -> set by Claude Code itself; covers launches that bypass the
+#                        wrapper (e.g. the tmux panes in new-workspace)
+if [[ -z "$AGENT_PLAIN_TOOLS$CLAUDECODE$CODEX_SANDBOX$CODEX_SANDBOX_NETWORK_DISABLED" ]]; then
+  alias cat="bat --style='header,rule,changes,numbers'"
+  alias grep="rg"
+  alias find="fd"
+  # register auto complete for commitizen
+  eval "$(zoxide init --cmd cd zsh)"
+  if [ -f "$HOME/.secrets/keys.sh" ]; then
+      source "$HOME/.secrets/keys.sh"
+  fi
+fi
+
+(( $+commands[duf] )) && alias df="duf"
 alias du="dust"
-alias fzf="fzf \
-  --height 40% \
-  --preview 'bat --color=always --style=numbers --line-range=:500 {}'"
+# alias fzf="fzf \
+#   --height 40% \
+#   --preview 'bat --color=always --style=numbers --line-range=:500 {}'"
 
 
 if [[ $TERM == "xterm-kitty" ]]; then
     alias ssh="kitty +kitten ssh"
-fi
-
-if [ -d /home/linuxbrew/.linuxbrew ]; then
-    export PATH="/home/linuxbrew/.linuxbrew/bin:${PATH}"
 fi
 
 # alias vim
@@ -81,14 +94,9 @@ export EDITOR="$(which nvim)"
 alias vim="$EDITOR"
 alias vi="$EDITOR"
 
-
-if [ -f $HOME/.autojump/share/autojump/autojump.zsh ]; then
-    source $HOME/.autojump/share/autojump/autojump.zsh
-fi
-
 # math function
 math() {
-  python -c "from math import *; print($1)"
+  python3 -c "from math import *; print($1)"
 }
 
 f2i() {
@@ -100,18 +108,14 @@ if [ -d "${HOME}/source/flutter" ]; then
   export PATH="$PATH:$HOME/source/flutter/bin"
 fi
 
-if [ -d "$HOME/balena-cli" ]; then
-  export PATH="$HOME/balena-cli:$PATH"
-fi
-
+export FZF_CTRL_R_OPTS="--no-preview"
 export FZF_DEFAULT_COMMAND='fd --type f'
 export FZF_DEFAULT_OPTS="--height 40% --preview 'bat --color=always --style=numbers --line-range=:500 {}'"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 [ -f ~/dotfiles/fzf/fzf-git.sh ] && source ~/dotfiles/fzf/fzf-git.sh
 
-# register auto complete for commitizen
-eval "$(zoxide init --cmd cd zsh)"
+export SAMBA_USERNAME="botbuilt"
 
 if [[ "$(uname)" == "Darwin" ]]; then
   test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
@@ -129,28 +133,73 @@ if [[ "$(uname)" == "Darwin" ]]; then
   export STM32_PRG_PATH=/Applications/STMicroelectronics/STM32Cube/STM32CubeProgrammer/STM32CubeProgrammer.app/Contents/MacOs/bin
 fi
 
-export SAMBA_USERNAME="botbuilt"
-
 export ZEPHYR_BASE=~/zephyrproject/zephyr
 
-if [ -f "$HOME/.secrets/keys.sh" ]; then
-    source "$HOME/.secrets/keys.sh"
-fi
-
-if [ -d $HOME/balena-cli ]; then
-    if [[ ! :$PATH: == *:"$HOME/balena-cli":* ]] ; then
-        export PATH=$HOME/balena-cli:$PATH
+if [ -d $HOME/balena/bin ]; then
+    if [[ ! :$PATH: == *:"$HOME/balena/bin":* ]] ; then
+        export PATH=$HOME/balena/bin:$PATH
     fi
 fi
 
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-export ZEPHYR_BASE=~/zephyrproject/zephyr
+[ -d "$HOME/.config/nvm" ] && NVM_DIR="$HOME/.config/nvm"  # mac
+# Put the newest installed node on PATH now; load nvm itself on first use (nvm.sh costs ~0.6s).
+# ponytail: ignores `nvm alias default`; pin a version in the glob if you need an older default.
+() { (( $# )) && export PATH="$1:$PATH" } "$NVM_DIR"/versions/node/*/bin(NnOn)
+nvm() { unfunction nvm; . "$NVM_DIR/nvm.sh" --no-use; . "$NVM_DIR/bash_completion"; nvm "$@" }
 
 if [[ "$TERM" == "xterm-ghostty" ]]; then
   echo "Ghostty terminal detected, changing term to xterm-256color"
   export TERM="xterm-256color"
 fi
 
+alias cdw=". ~/.local/bin/cdw"
+
 export BARTIB_FILE="$HOME/Nextcloud/time-tracker/tracker_file"
+alias tt="bartib"
+
+export UV_PUBLISH_USERNAME="root"
+
+
+# opencode
+export PATH=$HOME/.opencode/bin:$PATH
+
+new-workspace() {
+  cdw || return                                   # your existing fzf project picker; it cd's
+  local dir="$PWD"
+  local claude_cmd="claude"
+  local nvim_cmd="nvim"
+
+  # New window; capture the first pane's id so splits target it explicitly
+  local top_left
+  top_left=$(tmux new-window -P -F '#{pane_id}' -c "$dir" "$claude_cmd")
+
+  # Bottom pane: full width, 25% height
+  tmux split-window -v -l 25% -c "$dir" -t "$top_left"
+
+  # Split the top pane into left/right, 50% each
+  tmux split-window -h -l 50% -c "$dir" -t "$top_left" "$nvim_cmd"
+}
+
+# Launch coding agents with the real cat/grep/find (see the guarded alias block
+# above). The assignment prefix only lands in the agent's environment -- it never
+# touches this shell -- so the aliases survive the agent exiting.
+claude() { AGENT_PLAIN_TOOLS=1 command claude "$@" }
+codex()  { AGENT_PLAIN_TOOLS=1 command codex  "$@" }
+
+CUDAPATH=/usr/local/cuda/bin
+if [ -d "$CUDAPATH" ]; then
+    if [[ ! :$PATH: == *:"$CUDAPATH":* ]] ; then
+        export PATH=$PATH:$CUDAPATH
+    fi
+fi
+
+if [ -f "$HOME/.atuin/bin/env" ]; then
+  . "$HOME/.atuin/bin/env"
+  eval "$(atuin init zsh)"
+fi
+
+# settings for this machine only; not in git
+if [ -f ~/.zshrc.local ]; then
+  . ~/.zshrc.local
+fi
