@@ -23,8 +23,8 @@ qtile/settings/owm_key.txt
 # rofi config changes often, so only track the base
 dotfiles/.config/rofi/config.rasi
 
-# don't track the computer specific fish config
-dotfiles/.config/fish/config.fish
+# fish writes this file on each machine
+dotfiles/.config/fish/fish_variables
 
 # node modeuls
 node_modules/**
