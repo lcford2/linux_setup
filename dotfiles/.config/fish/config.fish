@@ -3,6 +3,8 @@
 ## Environment
 set -gx EDITOR nvim
 set -gx UV_PUBLISH_USERNAME root
+# Claude Code runs its own commands in this shell. It does not support fish.
+set -gx CLAUDE_CODE_SHELL (command -s bash)
 
 # fish_add_path skips directories that do not exist.
 if test (uname) = Darwin
